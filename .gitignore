@@ -1,11 +1,12 @@
 node_modules/
 .env
+.env.test
 *.log
 .DS_Store
 dist/
 coverage/
-.env.test
 uploads/
-
-# Logs generados por Winston
 logs/
+
+# Excepción para el archivo de ejemplo
+!.env.test.example
