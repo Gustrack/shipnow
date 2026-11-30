@@ -397,7 +397,7 @@ shipnow/
 ├── tests/ # Suite de tests funcionales (Mocha/Chai/Supertest)  
 ├── uploads/ # Archivos subidos (ignorado en Git)  
 ├── .env.example # Variables de entorno de ejemplo  
-├── .env.test.example # Variables de entorno de testing de ejemplo
+├── .env.test.example # Variables de entorno de testing de ejemplo  
 ├── Dockerfile # Configuración de Docker  
 ├── .dockerignore # Archivos ignorados por Docker  
 ├── .mocharc.json # Configuración de Mocha (opcional)  
