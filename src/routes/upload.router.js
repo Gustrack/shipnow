@@ -54,4 +54,36 @@ router.post(
   uploadController.uploadUserDoc,
 );
 
+/**
+ * @openapi
+ * /uploads/order-receipt:
+ *   post:
+ *     summary: Subir un comprobante para un pedido
+ *     tags: [Uploads]
+ *     requestBody:
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [file, orderId]
+ *             properties:
+ *               file:
+ *                 type: string
+ *                 format: binary
+ *               orderId:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Comprobante subido correctamente
+ *       400:
+ *         description: Error de validación
+ *       404:
+ *         description: Pedido no encontrado
+ */
+router.post(
+  "/order-receipt",
+  upload.single("file"),
+  uploadController.uploadOrderReceipt,
+);
+
 module.exports = router;

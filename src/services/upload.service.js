@@ -2,33 +2,27 @@ const User = require("../models/user.model");
 const AppError = require("../utils/AppError");
 const { ERROR_CODES } = require("../constants/errors.constants");
 const logger = require("../config/logger");
+const fs = require("fs");
 
 class UploadService {
   async uploadUserDocument(userId, file, documentType) {
-    // 1. Validar que el archivo exista (Multer no lo sube si no viene)
     if (!file) {
       throw new AppError(ERROR_CODES.FILE_REQUIRED);
     }
 
-    // 2. Validar que el tipo de documento sea el permitido
     const validDocTypes = ["DNI", "LICENCIA", "PASAPORTE"];
     if (!validDocTypes.includes(documentType)) {
-      // Log de advertencia (Módulo 4)
-      logger.warning(
-        `Intento de subir documento con tipo inválido: '${documentType}'`,
-      );
+      if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
       throw new AppError(ERROR_CODES.INVALID_DOCUMENT_TYPE);
     }
 
-    // 3. Verificar que el usuario exista
     const user = await User.findById(userId);
     if (!user) {
-      // Si el archivo ya se subió al disco (Multer), deberíamos borrarlo, pero por simplicidad lo dejamos así.
+      if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
       throw new AppError(ERROR_CODES.USER_NOT_FOUND);
     }
 
     try {
-      // 4. Armar el objeto con los metadatos
       const fileData = {
         originalName: file.originalname,
         filename: file.filename,
@@ -38,21 +32,59 @@ class UploadService {
         documentType: documentType,
       };
 
-      // 5. Guardar en el array del usuario y persistir en DB
       user.documents.push(fileData);
       await user.save();
 
-      // 6. Log de éxito (Módulo 4)
       logger.info(
         `Documento ${file.originalname} subido exitosamente para el usuario ${userId}`,
       );
-
       return { user, file: fileData };
     } catch (error) {
-      // Log de error interno
-      logger.error(
-        `Fallo al guardar los metadatos del documento en DB: ${error.message}`,
+      if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
+      logger.error(`Fallo al subir documento: ${error.message}`);
+      throw new AppError(ERROR_CODES.UPLOAD_ERROR);
+    }
+  }
+
+  async uploadOrderReceipt(orderId, file) {
+    if (!file) {
+      throw new AppError(ERROR_CODES.FILE_REQUIRED);
+    }
+
+    // Verificar que el pedido exista
+    const Order = require("../models/order.model");
+    const order = await Order.findById(orderId);
+    if (!order) {
+      throw new AppError(ERROR_CODES.ORDER_NOT_FOUND);
+    }
+
+    try {
+      // Guardamos los metadatos en el pedido (asumiendo que el modelo tiene un array documents)
+      const fileData = {
+        originalName: file.originalname,
+        filename: file.filename,
+        path: file.path,
+        mimetype: file.mimetype,
+        size: file.size,
+        documentType: "RECEIPT", // Tipo de documento para comprobantes
+      };
+
+      // Si el modelo Order no tiene el array documents, podés crear uno nuevo o usar otro campo.
+      // Por simplicidad, lo guardamos en el array documents del pedido.
+      order.documents = order.documents || [];
+      order.documents.push(fileData);
+      await order.save();
+
+      logger.info(
+        `Comprobante ${file.originalname} subido para el pedido ${orderId}`,
       );
+      return { order, file: fileData };
+    } catch (error) {
+      // Si falla el guardado en la BD, borramos el archivo del disco
+      if (fs.existsSync(file.path)) {
+        fs.unlinkSync(file.path);
+      }
+      logger.error(`Fallo al subir comprobante: ${error.message}`);
       throw new AppError(ERROR_CODES.UPLOAD_ERROR);
     }
   }

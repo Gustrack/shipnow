@@ -19,8 +19,8 @@ uploadDirs.forEach((dir) => {
 // Configuración de almacenamiento
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    // Decidimos la carpeta según la ruta de la petición
-    if (req.baseUrl.includes("users")) {
+    // Decidimos la carpeta según la URL de la petición (req.path)
+    if (req.path.includes("user-document")) {
       cb(null, path.join(__dirname, "../../uploads/users"));
     } else {
       cb(null, path.join(__dirname, "../../uploads/receipts"));
@@ -40,12 +40,11 @@ const fileFilter = (req, file, cb) => {
   if (allowedTypes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    // Lanzamos un error personalizado que capturará el errorHandler
     cb(new AppError(ERROR_CODES.INVALID_FILE_TYPE), false);
   }
 };
 
-// Configuración final de Multer con límite de tamaño (ej. 5MB)
+// Configuración final de Multer con límite de tamaño (5MB)
 const upload = multer({
   storage: storage,
   fileFilter: fileFilter,

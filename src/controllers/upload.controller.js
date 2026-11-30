@@ -21,6 +21,21 @@ class UploadController {
       next(error);
     }
   }
+
+  async uploadOrderReceipt(req, res, next) {
+    try {
+      const { orderId } = req.body;
+      const result = await uploadService.uploadOrderReceipt(orderId, req.file);
+
+      res.status(200).json({
+        status: "success",
+        message: "Comprobante cargado correctamente",
+        data: result.file,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 module.exports = new UploadController();
