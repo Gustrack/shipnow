@@ -203,13 +203,13 @@ Nota: La carpeta `logs/` y los archivos `.log` están incluidos en el `.gitignor
 
 La API cuenta con documentación interactiva donde podés consultar y probar todos los endpoints en vivo.
 
-## Como acceder?
+### Como acceder?
 
 1. Levantá el servidor (npm start).
 2. Abrí tu navegador y andá a: http://localhost:3000/api/docs
 3. Desplegá cualquier endpoint y usá el botón "Try it out".
 
-## Módulos documentados:
+### Módulos documentados:
 
 - Users: Listado, búsqueda y creación de usuarios.
 - Products: Listado, búsqueda y creación de productos.
@@ -219,7 +219,7 @@ La API cuenta con documentación interactiva donde podés consultar y probar tod
 - Logger: Endpoint de prueba interna para validar los niveles de Winston.
 - Uploads: Carga de documentos de usuario (multipart/form-data).
 
-## Schemas reutilizables:
+### Schemas reutilizables:
 
 La documentación incluye schemas de `User`, `Product`, `Order`,`OrderItem`, `Delivery`, `SuccessResponse` y `ErrorResponse`. Todos los errores documentados reflejan la estructura uniforme implementada en el manejo centralizado de errores.
 
