@@ -1,12 +1,11 @@
 const path = require("path");
 
-// Forzamos la carga del archivo de test si estamos en modo test
 if (process.env.NODE_ENV === "test") {
   require("dotenv").config({
     path: path.resolve(__dirname, "../../.env.test"),
   });
 } else {
-  require("dotenv").config(); // Carga el .env por defecto
+  require("dotenv").config();
 }
 
 const REQUIRED_ENV = ["PORT", "MONGODB_URI", "NODE_ENV"];
@@ -15,11 +14,9 @@ function loadConfig() {
   const missing = REQUIRED_ENV.filter(
     (key) => !process.env[key] || process.env[key].trim() === "",
   );
-
   if (missing.length > 0) {
     throw new Error(
-      `[Config] Faltan variables de entorno requeridas: ${missing.join(", ")}. ` +
-        `Revisá tu archivo .env (podés basarte en .env.example).`,
+      `[Config] Faltan variables de entorno requeridas: ${missing.join(", ")}. Revisá tu archivo .env.`,
     );
   }
 
@@ -42,9 +39,10 @@ function loadConfig() {
     mongoUri: process.env.MONGODB_URI,
     nodeEnv: process.env.NODE_ENV,
     isProduction: process.env.NODE_ENV === "production",
+    logLevel: process.env.LOG_LEVEL || "info",
+    jwtSecret: process.env.JWT_SECRET || null,
   });
 }
 
 const config = loadConfig();
-
 module.exports = config;

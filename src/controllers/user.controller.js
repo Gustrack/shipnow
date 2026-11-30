@@ -3,7 +3,11 @@ const userService = require("../services/user.service");
 class UserController {
   async getAll(req, res, next) {
     try {
-      const users = await userService.getAll({ role: req.query.role });
+      const role = req.query.role;
+      const page = parseInt(req.query.page) || 1;
+      const limit = parseInt(req.query.limit) || 10;
+
+      const users = await userService.getAll({ role, page, limit });
       res.status(200).json({ data: users });
     } catch (error) {
       next(error);

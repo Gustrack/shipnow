@@ -1,8 +1,14 @@
 const Order = require("../models/order.model");
 
 class OrderRepository {
-  async findAll() {
-    return Order.find().populate("user").select("-__v").lean();
+  async findAll({ page = 1, limit = 10 } = {}) {
+    const skip = (page - 1) * limit;
+    return Order.find()
+      .populate("user")
+      .select("-__v")
+      .skip(skip)
+      .limit(limit)
+      .lean();
   }
   async findById(id) {
     return Order.findById(id).populate("user").select("-__v").lean();

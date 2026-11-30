@@ -1,6 +1,7 @@
 const express = require("express");
 const swaggerUi = require("swagger-ui-express");
 const swaggerSpec = require("./docs/swagger");
+const config = require("./config/env.config");
 
 // Routers
 const productRouter = require("./routes/product.router");
@@ -9,6 +10,8 @@ const mockRouter = require("./routes/mock.router");
 const loggerRouter = require("./routes/logger.router");
 const uploadRouter = require("./routes/upload.router");
 const orderRouter = require("./routes/order.router");
+const deliveryRouter = require("./routes/delivery.router");
+const healthRouter = require("./routes/health.router");
 
 const errorHandler = require("./middlewares/errorHandler");
 const logger = require("./config/logger");
@@ -22,16 +25,24 @@ app.use((req, res, next) => {
   next();
 });
 
-// Rutas de la API
+// Health Check (siempre disponible)
+app.use("/api/health", healthRouter);
+
+// Rutas de la API (siempre disponibles)
 app.use("/api/products", productRouter);
 app.use("/api/users", userRouter);
-app.use("/api/mocks", mockRouter);
-app.use("/api/logger", loggerRouter);
 app.use("/api/uploads", uploadRouter);
 app.use("/api/orders", orderRouter);
+app.use("/api/deliveries", deliveryRouter);
 
-// Ruta de Swagger
-app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+// Endpoints internos (solo en desarrollo/testing)
+if (!config.isProduction) {
+  app.use("/api/mocks", mockRouter);
+  app.use("/api/logger", loggerRouter);
+  app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+} else {
+  logger.info("Modo producción: Mocks, Logger y Swagger deshabilitados.");
+}
 
 // Ruta inexistente
 app.use("*", (req, res, next) => {

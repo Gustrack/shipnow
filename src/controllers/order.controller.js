@@ -3,7 +3,9 @@ const orderService = require("../services/order.service");
 class OrderController {
   async getAll(req, res, next) {
     try {
-      const orders = await orderService.getAll();
+      const page = parseInt(req.query.page) || 1;
+      const limit = parseInt(req.query.limit) || 10;
+      const orders = await orderService.getAll({ page, limit });
       res.status(200).json({ data: orders });
     } catch (error) {
       next(error);

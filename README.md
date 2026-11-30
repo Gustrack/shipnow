@@ -32,28 +32,28 @@ El proyecto evoluciona a través de 8 pre-entregas, incorporando progresivamente
 
 2. Instalar dependencias:
 
-```bash
-npm install
-```
+   ```bash
+   npm install
+   ```
 
 3. Configurar variables de entorno:
    Copiá el archivo de ejemplo y editá los valores reales:
 
-```bash
-cp .env.example .env
-# En Windows PowerShell: Copy-Item .env.example .env
-```
+   ```bash
+   cp .env.example .env
+   # En Windows PowerShell: Copy-Item .env.example .env
+   ```
 
-Asegurate de tener MongoDB corriendo localmente o configurar una URI de Atlas en MONGODB_URI.
+   Asegurate de tener MongoDB corriendo localmente o configurar una URI de Atlas en MONGODB_URI.
 
 4. Levantar el servidor:
 
-```bash
-npm start
-# O en modo desarrollo con auto-reload: npm run dev
-```
+   ```bash
+   npm start
+   # O en modo desarrollo con auto-reload: npm run dev
+   ```
 
-El servidor estará escuchando en http://localhost:3000.
+   El servidor estará escuchando en http://localhost:3000.
 
 ## Módulo 2: Mocking y Carga de Datos
 
@@ -174,27 +174,54 @@ curl "http://localhost:3000/api/products/000000000000000000000000"
 
 Respuesta: `404 Not Found` con mensaje "Producto no encontrado".
 
-# Documentación de la API (Swagger)
+## Módulo 4: Logging y Monitoreo Básico
+
+Se implementó Winston como logger centralizado para reemplazar los `console.log()` sueltos.
+
+### Niveles de Log
+
+Se utilizan los siguientes niveles (de menor a mayor importancia):
+`debug`, `http`, `info`, `warning`, `error`, `fatal`.
+
+### Endpoint de Prueba
+
+`GET /api/logger/test` genera mensajes en todos los niveles (consola y archivos).
+
+### Persistencia y Rotación
+
+Los logs se guardan en la carpeta `logs/` con rotación diaria (`winston-daily-rotate-file`):
+
+- `logs/error-YYYY-MM-DD.log`: Guarda únicamente `warning`, `error` y `fatal`.
+
+- `logs/combined-YYYY-MM-DD.log`: Guarda todos los niveles.
+
+Nota: La carpeta `logs/` y los archivos `.log` están incluidos en el `.gitignore`.
+
+## Modulo 5: Documentación de la API (Swagger)
 
 ![Vista previa de Swagger UI](./src/docs/images/swagger-preview.png)
 
 La API cuenta con documentación interactiva donde podés consultar y probar todos los endpoints en vivo.
 
+## Como acceder?
+
 1. Levantá el servidor (npm start).
 2. Abrí tu navegador y andá a: http://localhost:3000/api/docs
 3. Desplegá cualquier endpoint y usá el botón "Try it out".
 
-# Módulos documentados:
+## Módulos documentados:
 
 - Users: Listado, búsqueda y creación de usuarios.
 - Products: Listado, búsqueda y creación de productos.
+- Orders: Listado, búsqueda, creación y actualización de estados.
+- Deliveries: Listado y búsqueda de entregas.
 - Mocks: Generación de datos falsos en memoria y carga de datos de prueba en DB.
 - Logger: Endpoint de prueba interna para validar los niveles de Winston.
 - Uploads: Carga de documentos de usuario (multipart/form-data).
 
-# Schemas reutilizables:
+## Schemas reutilizables:
 
-La documentación incluye schemas de User, Product, Order, Delivery, SuccessResponse y ErrorResponse. Todos los errores documentados reflejan la estructura uniforme implementada en el manejo centralizado de errores.
+La documentación incluye schemas de `User`, `Product`, `Order`,`OrderItem`, `Delivery`, `SuccessResponse` y `ErrorResponse`. Todos los errores documentados reflejan la estructura uniforme implementada en el manejo centralizado de errores.
 
 ## Módulo 6: Testing Funcional
 
@@ -251,11 +278,11 @@ El archivo `.env.test` requiere las siguientes variables:
 
 Antes y después de ejecutar los tests (hooks `before` y `after`), la suite se conecta a la DB de testing (`shipnow_test`) y limpia las colecciones para asegurar que los datos son controlados, repetibles y no dependen del estado previo. Además, al finalizar los tests de uploads, se eliminan los archivos generados en la carpeta `uploads/users`.
 
-# Módulo 7: Carga de Archivos y Documentos
+## Módulo 7: Carga de Archivos y Documentos
 
 Se incorporó la carga de archivos utilizando Multer, con configuración centralizada y almacenamiento en disco (no en base de datos).
 
-## Configuración de Multer
+### Configuración de Multer
 
 - Tipos permitidos: PDF, JPG, PNG.
 - Tamaño máximo: 5 MB.
@@ -263,7 +290,7 @@ Se incorporó la carga de archivos utilizando Multer, con configuración central
 - Nombres de archivo: Se genera un nombre único con timestamp para evitar colisiones.
 - Validaciones: El middleware de errores captura los errores de tamaño excedido (LIMIT_FILE_SIZE) y los devuelve con el formato uniforme de la API.
 
-## Endpoint disponible
+### Endpoint disponible
 
 - POST /api/uploads/user-document
   - Recibe: multipart/form-data con los campos file (archivo), userId (ID del usuario) y documentType (DNI, LICENCIA o PASAPORTE).
@@ -271,10 +298,44 @@ Se incorporó la carga de archivos utilizando Multer, con configuración central
   - Guarda los metadatos en el array documents del modelo User.
   - Documentado en Swagger (/api/docs).
 
-## Seguridad
+### Seguridad
 
 - La carpeta uploads/ está incluida en el .gitignore y no se sube al repositorio.
 - En MongoDB solo se guardan los metadatos (nombre original, nombre generado, ruta, tipo, tamaño, tipo de documento y fecha de carga), nunca el archivo binario.
+
+## Módulo 8: Performance, Escalabilidad y Docker
+
+### Performance
+
+- Paginación: Los endpoints de listado (`/api/orders`, `/api/users`, `/api/deliveries`) aceptan parámetros `page` y `limit` para evitar devolver colecciones completas.
+
+- Límites en archivos: Multer configurado con 5MB, tipos permitidos y almacenamiento fuera del repositorio.
+
+### Producción
+
+- Health Check: Nuevo endpoint `GET /api/health` que devuelve `status`, `environment`, `uptime` y `timestamp` (sin información sensible).
+
+- Criterio de endpoints internos: En producción (`NODE_ENV=production`), los endpoints de Mocks, Logger y Swagger se deshabilitan para evitar exponer herramientas de desarrollo.
+
+- Variables de entorno: El archivo `.env.example` incluye `PORT`, `MONGODB_URI`, `NODE_ENV`, `LOG_LEVEL` y `JWT_SECRET` (opcional).
+
+### Docker
+
+- Dockerfile: Imagen base `node:20-alpine`, instala dependencias de producción, copia el código, expone el puerto `3000` y ejecuta la app con `npm start`.
+
+- .dockerignore: Ignora `node_modules`, `.git`, `.env`, `logs`, `uploads`, `coverage`, etc.
+
+_Vista Docker-desktop:_
+![Docker-desktop](./src/docs/images/docker-desktop.png)
+
+### Cómo construir y ejecutar:
+
+```bash
+docker build -t shipnow-api .
+docker run -p 3001:3000 --env-file .env shipnow-api
+```
+
+Nota para MongoDB: Si MongoDB corre localmente, usar `host.docker.internal` en la URI (ej. `mongodb://host.docker.internal:27017/shipnow`).
 
 ## Arquitectura y Decisiones de Diseño
 
@@ -314,6 +375,7 @@ Este repositorio utiliza Git Tags para marcar la evolución del proyecto. Podés
 - v0.5.0-pre5: Documentación interactiva con Swagger/OpenAPI.
 - v0.6.0-pre6: Suite de tests funcionales con Mocha, Chai y Supertest.
 - v0.7.0-pre7: Carga de archivos con Multer y metadatos en DB.
+- v0.8.0-pre8: Performance, Health Check y Docker.
 
 # Estructura del Proyecto
 
@@ -335,5 +397,8 @@ shipnow/
 ├── tests/ # Suite de tests funcionales (Mocha/Chai/Supertest)  
 ├── uploads/ # Archivos subidos (ignorado en Git)  
 ├── .env.example # Variables de entorno de ejemplo  
+├── .env.test.example # Variables de entorno de testing de ejemplo
+├── Dockerfile # Configuración de Docker  
+├── .dockerignore # Archivos ignorados por Docker  
 ├── .mocharc.json # Configuración de Mocha (opcional)  
 └── package.json

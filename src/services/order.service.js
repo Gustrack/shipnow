@@ -4,8 +4,8 @@ const { ERROR_CODES } = require("../constants/errors.constants");
 const { ORDER_STATUS } = require("../constants");
 
 class OrderService {
-  async getAll() {
-    return orderRepository.findAll();
+  async getAll({ page = 1, limit = 10 } = {}) {
+    return orderRepository.findAll({ page, limit });
   }
 
   async getById(id) {

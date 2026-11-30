@@ -1,23 +1,25 @@
-const User = require('../models/user.model');
+const User = require("../models/user.model");
 
 class UserRepository {
-    async findAll({ role } = {}) {
-        const filter = role ? { role } : {};
-        return User.find(filter).select('-__v').lean();
-    }
+  async findAll({ role, page = 1, limit = 10 } = {}) {
+    const filter = role ? { role } : {};
+    const skip = (page - 1) * limit;
 
-    async findById(id) {
-        return User.findById(id).select('-__v').lean();
-    }
+    return User.find(filter).select("-__v").skip(skip).limit(limit).lean();
+  }
 
-    async findByEmail(email) {
-        return User.findOne({ email: email.toLowerCase() }).select('-__v').lean();
-    }
+  async findById(id) {
+    return User.findById(id).select("-__v").lean();
+  }
 
-    async create(data) {
-        const user = await User.create(data);
-        return user.toObject({ versionKey: false });
-    }
+  async findByEmail(email) {
+    return User.findOne({ email: email.toLowerCase() }).select("-__v").lean();
+  }
+
+  async create(data) {
+    const user = await User.create(data);
+    return user.toObject({ versionKey: false });
+  }
 }
 
 module.exports = new UserRepository();
