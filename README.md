@@ -307,23 +307,24 @@ Se incorporó la carga de archivos utilizando Multer, con configuración central
 
 ### Performance
 
-- Paginación: Los endpoints de listado (`/api/orders`, `/api/users`, `/api/deliveries`) aceptan parámetros `page` y `limit` para evitar devolver colecciones completas.
-
-- Límites en archivos: Multer configurado con 5MB, tipos permitidos y almacenamiento fuera del repositorio.
+- **Paginación**: Los endpoints de listado (`/api/products`, `/api/orders`, `/api/users`, `/api/deliveries`) aceptan parámetros `page` y `limit` para evitar devolver colecciones completas.
+- **Metadatos**: Las respuestas paginadas incluyen `data`, `total`, `page` y `pages` para permitir navegación real.
+- **Límites en archivos**: Multer configurado con 5MB, tipos permitidos y almacenamiento fuera del repositorio.
 
 ### Producción
 
-- Health Check: Nuevo endpoint `GET /api/health` que devuelve `status`, `environment`, `uptime` y `timestamp` (sin información sensible).
-
-- Criterio de endpoints internos: En producción (`NODE_ENV=production`), los endpoints de Mocks, Logger y Swagger se deshabilitan para evitar exponer herramientas de desarrollo.
-
-- Variables de entorno: El archivo `.env.example` incluye `PORT`, `MONGODB_URI`, `NODE_ENV`, `LOG_LEVEL` y `JWT_SECRET` (opcional).
+- **Health Check**: Nuevo endpoint `GET /api/health` que verifica la conexión a MongoDB (`database: "connected"`), además de reportar `status`, `environment`, `uptime` y `timestamp` (sin información sensible).
+- **Criterio de endpoints internos**: En producción (`NODE_ENV=production`), los endpoints de Mocks, Logger y Swagger **se deshabilitan** para evitar exponer herramientas de desarrollo.
+- **Variables de entorno**: El archivo `.env.example` incluye `PORT`, `MONGODB_URI`, `NODE_ENV`, `LOG_LEVEL` y `JWT_SECRET` (opcional).
 
 ### Docker
 
-- Dockerfile: Imagen base `node:20-alpine`, instala dependencias de producción, copia el código, expone el puerto `3000` y ejecuta la app con `npm start`.
-
-- .dockerignore: Ignora `node_modules`, `.git`, `.env`, `logs`, `uploads`, `coverage`, etc.
+- **Dockerfile**:
+  - Imagen base `node:20-alpine` (compatible con `@faker-js/faker`).
+  - Instalación determinista con `npm ci --omit=dev`.
+  - Usuario no-root (`USER node`) para mayor seguridad.
+  - `HEALTHCHECK` configurado para verificar el endpoint `/api/health` cada 30 segundos.
+- **.dockerignore**: Ignora `node_modules`, `.git`, `.env`, `logs`, `uploads`, `coverage`, etc.
 
 _Vista Docker-desktop:_
 ![Docker-desktop](./src/docs/images/docker-desktop.png)

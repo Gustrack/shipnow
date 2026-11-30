@@ -5,7 +5,13 @@ class UserRepository {
     const filter = role ? { role } : {};
     const skip = (page - 1) * limit;
 
-    return User.find(filter).select("-__v").skip(skip).limit(limit).lean();
+    const [users, total] = await Promise.all([
+      User.find(filter).select("-__v").skip(skip).limit(limit).lean(),
+      User.countDocuments(filter),
+    ]);
+
+    const pages = Math.ceil(total / limit);
+    return { data: users, total, page, pages };
   }
 
   async findById(id) {

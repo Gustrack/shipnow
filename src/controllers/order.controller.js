@@ -5,8 +5,8 @@ class OrderController {
     try {
       const page = parseInt(req.query.page) || 1;
       const limit = parseInt(req.query.limit) || 10;
-      const orders = await orderService.getAll({ page, limit });
-      res.status(200).json({ data: orders });
+      const result = await orderService.getAll({ page, limit });
+      res.status(200).json(result);
     } catch (error) {
       next(error);
     }

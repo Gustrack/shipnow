@@ -1,20 +1,24 @@
-# Usar una imagen base de Node.js
 FROM node:20-alpine
 
-# Establecer el directorio de trabajo
 WORKDIR /app
 
-# Copiar los archivos de dependencias
 COPY package*.json ./
 
-# Instalar dependencias (solo producción)
-RUN npm install --omit=dev
+# Instalación determinista (solo producción)
+RUN npm ci --omit=dev
 
-# Copiar el resto del código
 COPY . .
 
-# Exponer el puerto que usa la app
+# Dar permisos al usuario node para las carpetas de escritura
+RUN chown -R node:node /app
+
+# Cambiar a usuario no-root
+USER node
+
 EXPOSE 3000
 
-# Comando para iniciar la aplicación
+# Healthcheck (usa wget, incluido en alpine)
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:3000/api/health || exit 1
+
 CMD ["npm", "start"]

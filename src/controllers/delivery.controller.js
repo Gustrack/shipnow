@@ -5,8 +5,8 @@ class DeliveryController {
     try {
       const page = parseInt(req.query.page) || 1;
       const limit = parseInt(req.query.limit) || 10;
-      const deliveries = await deliveryService.getAll({ page, limit });
-      res.status(200).json({ data: deliveries });
+      const result = await deliveryService.getAll({ page, limit });
+      res.status(200).json(result);
     } catch (error) {
       next(error);
     }

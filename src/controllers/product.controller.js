@@ -4,10 +4,17 @@ class ProductController {
   async getAll(req, res, next) {
     try {
       const includeOutOfStock = req.query.includeOutOfStock === "true";
-      const products = await productService.getAll({ includeOutOfStock });
-      res.status(200).json({ data: products });
+      const page = parseInt(req.query.page) || 1;
+      const limit = parseInt(req.query.limit) || 10;
+
+      const result = await productService.getAll({
+        includeOutOfStock,
+        page,
+        limit,
+      });
+      res.status(200).json(result);
     } catch (error) {
-      next(error); // El middleware global se encarga de la respuesta
+      next(error);
     }
   }
 

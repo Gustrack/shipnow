@@ -7,8 +7,8 @@ class UserController {
       const page = parseInt(req.query.page) || 1;
       const limit = parseInt(req.query.limit) || 10;
 
-      const users = await userService.getAll({ role, page, limit });
-      res.status(200).json({ data: users });
+      const result = await userService.getAll({ role, page, limit });
+      res.status(200).json(result);
     } catch (error) {
       next(error);
     }

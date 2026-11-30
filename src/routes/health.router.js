@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const config = require("../config/env.config");
+const mongoose = require("mongoose");
 
 /**
  * @openapi
@@ -10,14 +11,21 @@ const config = require("../config/env.config");
  *     tags: [Health]
  *     responses:
  *       200:
- *         description: Estado de la API
+ *         description: Estado de la API y base de datos
+ *       503:
+ *         description: Base de datos no disponible
  */
 router.get("/", (req, res) => {
-  res.status(200).json({
-    status: "success",
+  const dbStatus =
+    mongoose.connection.readyState === 1 ? "connected" : "disconnected";
+  const httpStatus = dbStatus === "connected" ? 200 : 503;
+
+  res.status(httpStatus).json({
+    status: dbStatus === "connected" ? "success" : "error",
     environment: config.nodeEnv,
     uptime: process.uptime(),
     timestamp: new Date().toISOString(),
+    database: dbStatus,
   });
 });
 
