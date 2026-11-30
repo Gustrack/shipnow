@@ -36,7 +36,11 @@ app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 // Ruta inexistente
 app.use("*", (req, res, next) => {
   logger.warning(`Ruta no encontrada: ${req.method} ${req.originalUrl}`);
-  res.status(404).json({ status: "error", message: "Ruta no encontrada" });
+  res.status(404).json({
+    status: "error",
+    code: "ERR_NOT_FOUND",
+    message: "Ruta no encontrada",
+  });
 });
 
 // Manejador de errores global

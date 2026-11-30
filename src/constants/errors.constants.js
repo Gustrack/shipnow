@@ -5,6 +5,11 @@ const ERROR_CODES = Object.freeze({
     code: "ERR_INTERNAL_SERVER",
     message: "Error interno del servidor",
   },
+  ROUTE_NOT_FOUND: {
+    status: 404,
+    code: "ERR_NOT_FOUND",
+    message: "Ruta no encontrada",
+  },
   VALIDATION_ERROR: {
     status: 400,
     code: "ERR_VALIDATION",

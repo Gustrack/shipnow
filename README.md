@@ -196,45 +196,60 @@ La API cuenta con documentación interactiva donde podés consultar y probar tod
 
 La documentación incluye schemas de User, Product, Order, Delivery, SuccessResponse y ErrorResponse. Todos los errores documentados reflejan la estructura uniforme implementada en el manejo centralizado de errores.
 
-# Ejecución de Tests (Módulo 6)
+## Módulo 6: Testing Funcional
 
-El proyecto cuenta con una suite de tests funcionales automatizados para garantizar la estabilidad de la API.
+### Herramientas
 
-## Herramientas
+- **Mocha**: Organización y ejecución de tests.
+- **Chai**: Aserciones y validación de respuestas.
+- **Supertest**: Simulación de peticiones HTTP sin levantar un servidor real.
 
-- Mocha: Organización y ejecución de tests.
-- Chai: Aserciones y validación de respuestas.
-- Supertest: Simulación de peticiones HTTP sin levantar un servidor real.
-
-## ¿Cómo ejecutar los tests?
+### ¿Cómo ejecutar los tests?
 
 1. Asegurate de tener MongoDB corriendo.
-2. En la terminal, ejecutá:
+2. Creá el archivo `.env.test` a partir del ejemplo incluido en el repositorio:
+   ```bash
+   cp .env.test.example .env.test
+   ```
+3. En la terminal, ejecutá:
 
-```bash
-npm test
-```
+   ```bash
+   npm test
+   ```
 
-### Entorno de Testing
+### Variables de entorno de testing
 
-Los tests se ejecutan con `NODE_ENV=test`. Las variables de entorno específicas están en el archivo `.env.test`:
+El archivo `.env.test` requiere las siguientes variables:
 
 - `PORT=3001` (Puerto separado para evitar conflictos con el servidor de desarrollo).
-- `MONGODB_URI=mongodb://localhost:27017/shipnow_test` (Base de datos separada).
+
+- `MONGODB_URI=mongodb://localhost:27017/shipnow_test` (Base de datos separada para testing).
+
 - `NODE_ENV=test`.
 
 ### Módulos cubiertos por los tests
 
-- Users: Listado correcto, manejo de roles inválidos, creación exitosa y errores de validación.
-- Mocks: Generación exitosa, validación de cantidad negativa y no numérica, carga exitosa en DB.
+- Users: Listado correcto, manejo de roles inválidos (400), creación exitosa, 409 si el email ya existe y 404 si el usuario no existe (validando el `code` interno).
+
+- Products: Listado correcto y 404 si el producto no existe.
+
+- Orders (Pedidos): Creación exitosa, listado, búsqueda por ID, actualización de estados (PATCH) y validación de estados inválidos (400) y pedidos inexistentes (404).
+
+- Estados: Validación de estado inválido en pedidos (400).
+
+- Mocks: Generación exitosa para los 5 endpoints (`/users`, `/couriers`, `/products`, `/orders`, `/deliveries`), validación de cantidad inválida (400) y carga exitosa en DB (seed).
+
 - Logger: Endpoint de generación de logs.
+
 - Swagger: Disponibilidad de la interfaz de documentación.
-- Global Errors: Rutas inexistentes y recursos no encontrados (404).
-- Uploads: Carga exitosa de archivos, error por archivo faltante, tipo de documento inválido y usuario inexistente.
 
-## Estrategia de limpieza
+- Global Errors: Rutas inexistentes (404) y recursos no encontrados, validando el `code` interno en todos los casos.
 
-Antes de ejecutar los tests, la suite se conecta a la DB de testing y limpia las colecciones (ej. User.deleteMany({})) para asegurar que los datos son controlados, repetibles y no dependen del estado previo. Además, al finalizar los tests de uploads, se eliminan los archivos generados en la carpeta uploads/users.
+- Uploads: Carga exitosa de archivos, error por archivo faltante (400), tipo de documento inválido (400) y usuario inexistente (404), todos validando el `code` interno.
+
+### Estrategia de limpieza
+
+Antes y después de ejecutar los tests (hooks `before` y `after`), la suite se conecta a la DB de testing (`shipnow_test`) y limpia las colecciones para asegurar que los datos son controlados, repetibles y no dependen del estado previo. Además, al finalizar los tests de uploads, se eliminan los archivos generados en la carpeta `uploads/users`.
 
 # Módulo 7: Carga de Archivos y Documentos
 

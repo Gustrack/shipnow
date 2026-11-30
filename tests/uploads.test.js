@@ -19,7 +19,6 @@ describe("Uploads API", () => {
     testUserId = user._id;
   });
 
-  // Limpiamos los archivos generados en la carpeta uploads después de los tests
   after(async () => {
     const dir = path.join(__dirname, "../uploads/users");
     if (fs.existsSync(dir)) {
@@ -32,9 +31,7 @@ describe("Uploads API", () => {
 
   describe("POST /api/uploads/user-document", () => {
     it("Debería subir un documento correctamente (PDF simulado)", async () => {
-      // Creamos un buffer en memoria que simula un PDF
       const buffer = Buffer.from("%PDF-1.4 fake pdf content");
-
       const res = await request(app)
         .post("/api/uploads/user-document")
         .field("userId", testUserId.toString())
@@ -47,19 +44,19 @@ describe("Uploads API", () => {
       expect(res.body.data).to.have.property("documentType", "DNI");
     });
 
-    it("Debería fallar si falta el archivo", async () => {
+    it("Debería fallar si falta el archivo (con code)", async () => {
       const res = await request(app)
         .post("/api/uploads/user-document")
         .field("userId", testUserId.toString())
         .field("documentType", "DNI");
 
       expect(res.status).to.equal(400);
+      expect(res.body.code).to.equal("ERR_FILE_REQUIRED");
       expect(res.body.message).to.include("El archivo es requerido");
     });
 
-    it("Debería fallar si el tipo de documento es inválido", async () => {
+    it("Debería fallar si el tipo de documento es inválido (con code)", async () => {
       const buffer = Buffer.from("%PDF-1.4 fake pdf content");
-
       const res = await request(app)
         .post("/api/uploads/user-document")
         .field("userId", testUserId.toString())
@@ -67,13 +64,13 @@ describe("Uploads API", () => {
         .attach("file", buffer, "test.pdf");
 
       expect(res.status).to.equal(400);
+      expect(res.body.code).to.equal("ERR_INVALID_DOCUMENT_TYPE");
       expect(res.body.message).to.include("El tipo de documento no es válido");
     });
 
-    it("Debería fallar si el usuario no existe", async () => {
+    it("Debería fallar si el usuario no existe (con code)", async () => {
       const buffer = Buffer.from("%PDF-1.4 fake pdf content");
       const fakeId = "000000000000000000000000";
-
       const res = await request(app)
         .post("/api/uploads/user-document")
         .field("userId", fakeId)
@@ -81,6 +78,7 @@ describe("Uploads API", () => {
         .attach("file", buffer, "test.pdf");
 
       expect(res.status).to.equal(404);
+      expect(res.body.code).to.equal("ERR_USER_NOT_FOUND");
       expect(res.body.message).to.include("Usuario no encontrado");
     });
   });
