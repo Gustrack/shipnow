@@ -1,0 +1,39 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: shipnow-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test:
+        ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  api:
+    build: .
+    container_name: shipnow-api
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - MONGODB_URI=mongodb://mongo:27017/shipnow
+      - LOG_LEVEL=info
+    depends_on:
+      mongo:
+        condition: service_healthy # healthcheck para que la API no inicie hasta que la BD esté lista
+    volumes:
+      - uploads_data:/app/uploads
+      - logs_data:/app/logs
+
+volumes:
+  mongo_data:
+  uploads_data: # En lugar de bind mounts (./uploads:/app/uploads)
+  logs_data: # uso volúmenes nombrados para evitar problemas de permisos con el usuario node del contenedor

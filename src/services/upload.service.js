@@ -1,90 +1,100 @@
-const User = require("../models/user.model");
+const uploadRepository = require("../repositories/upload.repository");
 const AppError = require("../utils/AppError");
 const { ERROR_CODES } = require("../constants/errors.constants");
 const logger = require("../config/logger");
 const fs = require("fs");
 
+const VALID_DOC_TYPES = ["DNI", "LICENCIA", "PASAPORTE"];
+
+function safeUnlink(filePath) {
+  if (filePath && fs.existsSync(filePath)) fs.unlinkSync(filePath);
+}
+
+function buildFileData(file, documentType) {
+  return {
+    originalName: file.originalname,
+    filename: file.filename,
+    path: file.path,
+    mimetype: file.mimetype,
+    size: file.size,
+    documentType,
+  };
+}
+
 class UploadService {
   async uploadUserDocument(userId, file, documentType) {
-    if (!file) {
-      throw new AppError(ERROR_CODES.FILE_REQUIRED);
-    }
+    if (!file) throw new AppError(ERROR_CODES.FILE_REQUIRED);
 
-    const validDocTypes = ["DNI", "LICENCIA", "PASAPORTE"];
-    if (!validDocTypes.includes(documentType)) {
-      if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
+    if (!VALID_DOC_TYPES.includes(documentType)) {
+      safeUnlink(file.path);
       throw new AppError(ERROR_CODES.INVALID_DOCUMENT_TYPE);
     }
 
-    const user = await User.findById(userId);
+    const user = await uploadRepository.findUserById(userId);
     if (!user) {
-      if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
+      safeUnlink(file.path);
       throw new AppError(ERROR_CODES.USER_NOT_FOUND);
     }
 
     try {
-      const fileData = {
-        originalName: file.originalname,
-        filename: file.filename,
-        path: file.path,
-        mimetype: file.mimetype,
-        size: file.size,
-        documentType: documentType,
-      };
-
+      const fileData = buildFileData(file, documentType);
       user.documents.push(fileData);
-      await user.save();
-
+      await uploadRepository.saveUser(user);
       logger.info(
-        `Documento ${file.originalname} subido exitosamente para el usuario ${userId}`,
+        `Documento ${file.originalname} subido para usuario ${userId}`,
       );
       return { user, file: fileData };
     } catch (error) {
-      if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
+      safeUnlink(file.path);
       logger.error(`Fallo al subir documento: ${error.message}`);
       throw new AppError(ERROR_CODES.UPLOAD_ERROR);
     }
   }
 
   async uploadOrderReceipt(orderId, file) {
-    if (!file) {
-      throw new AppError(ERROR_CODES.FILE_REQUIRED);
-    }
+    if (!file) throw new AppError(ERROR_CODES.FILE_REQUIRED);
 
-    // Verificar que el pedido exista
-    const Order = require("../models/order.model");
-    const order = await Order.findById(orderId);
+    const order = await uploadRepository.findOrderById(orderId);
     if (!order) {
+      safeUnlink(file.path);
       throw new AppError(ERROR_CODES.ORDER_NOT_FOUND);
     }
 
     try {
-      // Guardamos los metadatos en el pedido (asumiendo que el modelo tiene un array documents)
-      const fileData = {
-        originalName: file.originalname,
-        filename: file.filename,
-        path: file.path,
-        mimetype: file.mimetype,
-        size: file.size,
-        documentType: "RECEIPT", // Tipo de documento para comprobantes
-      };
-
-      // Si el modelo Order no tiene el array documents, podés crear uno nuevo o usar otro campo.
-      // Por simplicidad, lo guardamos en el array documents del pedido.
-      order.documents = order.documents || [];
+      const fileData = buildFileData(file, "RECEIPT");
       order.documents.push(fileData);
-      await order.save();
-
+      await uploadRepository.saveOrder(order);
       logger.info(
-        `Comprobante ${file.originalname} subido para el pedido ${orderId}`,
+        `Comprobante ${file.originalname} subido para pedido ${orderId}`,
       );
       return { order, file: fileData };
     } catch (error) {
-      // Si falla el guardado en la BD, borramos el archivo del disco
-      if (fs.existsSync(file.path)) {
-        fs.unlinkSync(file.path);
-      }
+      safeUnlink(file.path);
       logger.error(`Fallo al subir comprobante: ${error.message}`);
+      throw new AppError(ERROR_CODES.UPLOAD_ERROR);
+    }
+  }
+
+  async uploadDeliveryReceipt(deliveryId, file) {
+    if (!file) throw new AppError(ERROR_CODES.FILE_REQUIRED);
+
+    const delivery = await uploadRepository.findDeliveryById(deliveryId);
+    if (!delivery) {
+      safeUnlink(file.path);
+      throw new AppError(ERROR_CODES.DELIVERY_NOT_FOUND);
+    }
+
+    try {
+      const fileData = buildFileData(file, "RECEIPT");
+      delivery.documents.push(fileData);
+      await uploadRepository.saveDelivery(delivery);
+      logger.info(
+        `Comprobante ${file.originalname} subido para entrega ${deliveryId}`,
+      );
+      return { delivery, file: fileData };
+    } catch (error) {
+      safeUnlink(file.path);
+      logger.error(`Fallo al subir comprobante de entrega: ${error.message}`);
       throw new AppError(ERROR_CODES.UPLOAD_ERROR);
     }
   }

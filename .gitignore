@@ -5,8 +5,14 @@ node_modules/
 .DS_Store
 dist/
 coverage/
-uploads/
-logs/
 
-# Excepción para el archivo de ejemplo
+# Uploads: ignorar contenido pero mantener .gitkeep
+uploads/*
+!uploads/.gitkeep
+
+# Logs: ignorar contenido pero mantener .gitkeep
+logs/*
+!logs/.gitkeep
+
+# Excepción para el archivo de ejemplo de testing
 !.env.test.example

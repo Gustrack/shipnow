@@ -1,5 +1,5 @@
 const swaggerJsdoc = require("swagger-jsdoc");
-const path = require("path");
+const config = require("../config/env.config");
 
 const options = {
   definition: {
@@ -16,8 +16,8 @@ const options = {
     },
     servers: [
       {
-        url: "http://localhost:3000/api",
-        description: "Servidor local de desarrollo",
+        url: `http://localhost:${config.port}/api`,
+        description: "Servidor local",
       },
     ],
     tags: [
@@ -30,11 +30,11 @@ const options = {
         name: "Logger",
         description: "Herramienta interna de validación de logs",
       },
-      { name: "Uploads", description: "Carga de archivos y documentos" }, // <-- NUEVO
+      { name: "Uploads", description: "Carga de archivos y documentos" },
+      { name: "Health", description: "Estado de la API y base de datos" },
     ],
     components: {
       schemas: {
-        // 1. Schemas de Entidades
         User: {
           type: "object",
           properties: {
@@ -45,6 +45,10 @@ const options = {
               type: "string",
               enum: ["ADMIN", "USER", "COURIER"],
               example: "USER",
+            },
+            documents: {
+              type: "array",
+              items: { $ref: "#/components/schemas/Document" },
             },
           },
         },
@@ -86,6 +90,10 @@ const options = {
               enum: ["CREATED", "IN_PROGRESS", "DELIVERED", "CANCELLED"],
               example: "CREATED",
             },
+            documents: {
+              type: "array",
+              items: { $ref: "#/components/schemas/Document" },
+            },
           },
         },
         Delivery: {
@@ -100,12 +108,35 @@ const options = {
               example: "HIGH",
             },
             status: { type: "string", example: "PENDING" },
+            documents: {
+              type: "array",
+              items: { $ref: "#/components/schemas/Document" },
+            },
           },
         },
-        // 2. Schemas de Respuestas
+        Document: {
+          type: "object",
+          properties: {
+            originalName: { type: "string", example: "dni.pdf" },
+            filename: {
+              type: "string",
+              example: "1712345678901-123456789.pdf",
+            },
+            path: {
+              type: "string",
+              example: "uploads/users/1712345678901-123456789.pdf",
+            },
+            mimetype: { type: "string", example: "application/pdf" },
+            size: { type: "number", example: 20480 },
+            documentType: { type: "string", example: "DNI" },
+            uploadDate: { type: "string", format: "date-time" },
+          },
+        },
         SuccessResponse: {
           type: "object",
           properties: {
+            status: { type: "string", example: "success" },
+            message: { type: "string", example: "Operación exitosa" },
             data: { type: "object" },
           },
         },
@@ -113,16 +144,15 @@ const options = {
           type: "object",
           properties: {
             status: { type: "string", example: "error" },
-            message: { type: "string", example: "Descripción del error" },
+            code: { type: "string", example: "ERR_USER_NOT_FOUND" },
+            message: { type: "string", example: "Usuario no encontrado" },
           },
         },
       },
     },
   },
-  // Le decimos a swagger-jsdoc dónde buscar los comentarios de documentación
-  apis: ["./src/routes/*.js"], // Ruta relativa desde la raíz
+  apis: ["./src/routes/*.js"],
 };
 
 const swaggerSpec = swaggerJsdoc(options);
-
 module.exports = swaggerSpec;

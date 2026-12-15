@@ -15,6 +15,8 @@ const healthRouter = require("./routes/health.router");
 
 const errorHandler = require("./middlewares/errorHandler");
 const logger = require("./config/logger");
+const AppError = require("./utils/AppError");
+const { ERROR_CODES } = require("./constants/errors.constants");
 
 const app = express();
 app.use(express.json());
@@ -35,23 +37,20 @@ app.use("/api/uploads", uploadRouter);
 app.use("/api/orders", orderRouter);
 app.use("/api/deliveries", deliveryRouter);
 
+// Swagger: SIEMPRE disponible (el criterio de la Entrega Final lo pide)
+app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
 // Endpoints internos (solo en desarrollo/testing)
 if (!config.isProduction) {
   app.use("/api/mocks", mockRouter);
   app.use("/api/logger", loggerRouter);
-  app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 } else {
-  logger.info("Modo producción: Mocks, Logger y Swagger deshabilitados.");
+  logger.info("Modo producción: Mocks y Logger deshabilitados.");
 }
 
-// Ruta inexistente
+// Ruta inexistente -> centralizada en errorHandler
 app.use("*", (req, res, next) => {
-  logger.warning(`Ruta no encontrada: ${req.method} ${req.originalUrl}`);
-  res.status(404).json({
-    status: "error",
-    code: "ERR_NOT_FOUND",
-    message: "Ruta no encontrada",
-  });
+  next(new AppError(ERROR_CODES.ROUTE_NOT_FOUND));
 });
 
 // Manejador de errores global

@@ -9,8 +9,9 @@ RUN npm ci --omit=dev
 
 COPY . .
 
-# Dar permisos al usuario node para las carpetas de escritura
-RUN chown -R node:node /app
+# Crear carpetas de escritura y dar permisos al usuario node
+RUN mkdir -p /app/uploads/users /app/uploads/receipts /app/logs \
+  && chown -R node:node /app
 
 # Cambiar a usuario no-root
 USER node

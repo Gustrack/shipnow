@@ -3,7 +3,6 @@ const DailyRotateFile = require("winston-daily-rotate-file");
 const path = require("path");
 const config = require("./env.config");
 
-// Definir niveles personalizados (incluyendo http y fatal)
 const levels = {
   fatal: 0,
   error: 1,
@@ -13,7 +12,6 @@ const levels = {
   debug: 5,
 };
 
-// Colores para la consola (útil en desarrollo)
 const colors = {
   fatal: "magenta",
   error: "red",
@@ -25,7 +23,6 @@ const colors = {
 
 winston.addColors(colors);
 
-// Formato personalizado: 2026-08-01 10:12:03 [info] Mensaje
 const logFormat = winston.format.combine(
   winston.format.timestamp({ format: "YYYY-MM-DD HH:mm:ss" }),
   winston.format.printf(({ timestamp, level, message }) => {
@@ -33,37 +30,42 @@ const logFormat = winston.format.combine(
   }),
 );
 
-// Transporte para la consola
-const consoleTransport = new winston.transports.Console({
-  format: winston.format.combine(
-    winston.format.colorize({ all: true }),
-    logFormat,
-  ),
-});
+const logsDir = path.resolve(__dirname, "../../logs");
 
-// Transporte para guardar TODOS los logs (opcional, para desarrollo)
-const combinedFileTransport = new DailyRotateFile({
-  filename: path.join("logs", "combined-%DATE%.log"),
-  datePattern: "YYYY-MM-DD",
-  maxFiles: "14d", // Guarda 14 días de historial
-  level: config.isProduction ? "info" : "debug",
-});
+const transports = [];
 
-// Transporte exclusivo para errores y fatales (requisito de la consigna)
-const errorFileTransport = new DailyRotateFile({
-  filename: path.join("logs", "error-%DATE%.log"),
-  datePattern: "YYYY-MM-DD",
-  maxFiles: "14d",
-  level: "warning", // Solo guardará warning, error y fatal (según la escala 0 a 5)
-});
+// Consola SOLO en desarrollo
+if (config.nodeEnv === "development") {
+  transports.push(
+    new winston.transports.Console({
+      format: winston.format.combine(
+        winston.format.colorize({ all: true }),
+        logFormat,
+      ),
+    }),
+  );
+}
 
-// Configurar el logger principal
+// Archivos: siempre activos (development, test, production)
+transports.push(
+  new DailyRotateFile({
+    filename: path.join(logsDir, "combined-%DATE%.log"),
+    datePattern: "YYYY-MM-DD",
+    maxFiles: "14d",
+    level: config.isProduction ? "info" : "debug",
+  }),
+  new DailyRotateFile({
+    filename: path.join(logsDir, "error-%DATE%.log"),
+    datePattern: "YYYY-MM-DD",
+    maxFiles: "14d",
+    level: "warning", // warning, error, fatal
+  }),
+);
+
 const logger = winston.createLogger({
-  levels: levels,
+  levels,
   format: logFormat,
-  transports: [consoleTransport, combinedFileTransport, errorFileTransport],
-  // En producción, el nivel base es 'info' (ignora debug y http)
-  // En desarrollo, mostramos todo hasta 'debug'
+  transports,
   level: config.isProduction ? "info" : "debug",
 });
 

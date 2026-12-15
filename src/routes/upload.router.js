@@ -1,6 +1,10 @@
 const express = require("express");
 const uploadController = require("../controllers/upload.controller");
-const upload = require("../config/multer.config");
+const {
+  upload,
+  setUploadFolder,
+  handleMulterError,
+} = require("../config/multer.config");
 
 const router = express.Router();
 
@@ -20,23 +24,21 @@ const router = express.Router();
  *               file:
  *                 type: string
  *                 format: binary
- *                 description: El archivo a subir (PDF, JPG o PNG, máx 5MB)
+ *                 description: PDF, JPG o PNG (máx 5MB)
  *               userId:
  *                 type: string
- *                 description: ID del usuario al que se asocia el documento
  *               documentType:
  *                 type: string
  *                 enum: [DNI, LICENCIA, PASAPORTE]
- *                 description: Tipo de documento
  *     responses:
  *       200:
- *         description: Documento subido correctamente
+ *         description: Documento subido
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/SuccessResponse'
  *       400:
- *         description: Error de validación (archivo faltante, tipo inválido, tamaño excedido, tipo de doc inválido)
+ *         description: Archivo faltante, tipo inválido, tamaño excedido o tipo de doc inválido
  *         content:
  *           application/json:
  *             schema:
@@ -50,6 +52,7 @@ const router = express.Router();
  */
 router.post(
   "/user-document",
+  setUploadFolder("users"),
   upload.single("file"),
   uploadController.uploadUserDoc,
 );
@@ -74,16 +77,74 @@ router.post(
  *                 type: string
  *     responses:
  *       200:
- *         description: Comprobante subido correctamente
+ *         description: Comprobante subido
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/SuccessResponse'
  *       400:
  *         description: Error de validación
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       404:
  *         description: Pedido no encontrado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.post(
   "/order-receipt",
+  setUploadFolder("receipts"),
   upload.single("file"),
   uploadController.uploadOrderReceipt,
+);
+
+/**
+ * @openapi
+ * /uploads/delivery-receipt:
+ *   post:
+ *     summary: Subir un comprobante para una entrega
+ *     tags: [Uploads]
+ *     requestBody:
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [file, deliveryId]
+ *             properties:
+ *               file:
+ *                 type: string
+ *                 format: binary
+ *               deliveryId:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Comprobante subido
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/SuccessResponse'
+ *       400:
+ *         description: Error de validación
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       404:
+ *         description: Entrega no encontrada
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.post(
+  "/delivery-receipt",
+  setUploadFolder("receipts"),
+  upload.single("file"),
+  uploadController.uploadDeliveryReceipt,
 );
 
 module.exports = router;

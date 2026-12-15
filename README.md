@@ -338,6 +338,42 @@ docker run -p 3001:3000 --env-file .env shipnow-api
 
 Nota para MongoDB: Si MongoDB corre localmente, usar `host.docker.internal` en la URI (ej. `mongodb://host.docker.internal:27017/shipnow`).
 
+## Docker Compose (API + MongoDB)
+
+El repositorio incluye un `docker-compose.yml` que levanta la API y una instancia de MongoDB con healthcheck. La API no inicia hasta que MongoDB esté lista.
+
+```bash
+docker-compose up --build
+```
+
+Esto levanta:
+
+`shipnow-mongo` en `localhost:27017`
+
+`shipnow-api` en `localhost:3000`
+
+Para detener:
+
+```bash
+docker-compose down
+```
+
+Para detener y borrar volúmenes (datos de Mongo, uploads y logs):
+
+```bash
+docker-compose down -v
+```
+
+Variables de entorno en Docker Compose: se definen en el `environment` del servicio `api` (`NODE_ENV=production`, `PORT=3000`, `MONGODB_URI=mongodb://mongo:27017/shipnow`, `LOG_LEVEL=info`). En producción, Mocks y Logger quedan deshabilitados; Swagger sigue disponible en `/api/docs`.
+
+Volúmenes: `uploads_data` y `logs_data` persisten archivos y logs entre reinicios del contenedor. `mongo_data` persiste la base.
+
+### Aclaraciones sobre logs y uploads
+
+- **Logs**: se escriben en `logs/` con rotación diaria (`combined-*.log` y `error-*.log`). La carpeta está en `.gitignore`. En `development`, también se loguea a consola; en `test` y `production`, solo a archivo.
+- **Uploads**: los archivos se guardan en `uploads/users/` y `uploads/receipts/`. La carpeta está en `.gitignore` y **no contiene archivos de pruebas locales** (solo `.gitkeep` si quieres versionarla vacía). En los tests, la carpeta se limpia en el hook `after`.
+- **Swagger**: disponible en `/api/docs` en todos los entornos. Mocks y Logger solo en `development`/`test`.
+
 ## Arquitectura y Decisiones de Diseño
 
 ### ¿Por qué separamos Service y Repository?

@@ -1,22 +1,44 @@
 const chai = require("chai");
 const request = require("supertest");
-const app = require("../src/app");
-const User = require("../src/models/user.model");
 const path = require("path");
 const fs = require("fs");
+const app = require("../src/app");
+const User = require("../src/models/user.model");
+const Order = require("../src/models/order.model");
+const Delivery = require("../src/models/delivery.model");
 
 const { expect } = chai;
 
 describe("Uploads API", () => {
   let testUserId;
+  let testOrderId;
+  let testDeliveryId;
 
   before(async () => {
-    await User.deleteMany({});
+    await Promise.all([
+      User.deleteMany({}),
+      Order.deleteMany({}),
+      Delivery.deleteMany({}),
+    ]);
+
     const user = await User.create({
       name: "Upload User",
       email: "upload@test.com",
     });
     testUserId = user._id;
+
+    const order = await Order.create({
+      user: testUserId,
+      items: [],
+      total: 100,
+    });
+    testOrderId = order._id;
+
+    const delivery = await Delivery.create({
+      order: testOrderId,
+      courier: testUserId,
+    });
+    testDeliveryId = delivery._id;
   });
 
   after(async () => {
@@ -92,7 +114,6 @@ describe("Uploads API", () => {
     });
 
     it("Debería fallar si el archivo supera el límite de 5MB", async () => {
-      // Creamos un buffer de 6MB (más de 5MB)
       const largeBuffer = Buffer.alloc(6 * 1024 * 1024);
 
       const res = await request(app)
@@ -113,7 +134,7 @@ describe("Uploads API", () => {
         .post("/api/uploads/user-document")
         .field("userId", testUserId.toString())
         .field("documentType", "DNI")
-        .attach("file", buffer, "test.txt"); // .txt no permitido
+        .attach("file", buffer, "test.txt");
 
       expect(res.status).to.equal(400);
       expect(res.body.code).to.equal("ERR_INVALID_FILE_TYPE");
@@ -121,7 +142,6 @@ describe("Uploads API", () => {
     });
 
     it("Debería persistir el documento en la base de datos del usuario", async () => {
-      // Primero subimos un documento
       const buffer = Buffer.from(
         "%PDF-1.4 fake pdf content for persistence test",
       );
@@ -131,14 +151,12 @@ describe("Uploads API", () => {
         .field("documentType", "PASAPORTE")
         .attach("file", buffer, "pasaporte.pdf");
 
-      // Luego consultamos el usuario para verificar que el documento esté en su array
       const res = await request(app).get(`/api/users/${testUserId}`);
 
       expect(res.status).to.equal(200);
       expect(res.body.data).to.have.property("documents");
       expect(res.body.data.documents).to.be.an("array").that.is.not.empty;
 
-      // Buscamos el documento que acabamos de subir por su tipo
       const uploadedDoc = res.body.data.documents.find(
         (doc) => doc.documentType === "PASAPORTE",
       );
@@ -149,6 +167,114 @@ describe("Uploads API", () => {
       expect(uploadedDoc).to.have.property("mimetype", "application/pdf");
       expect(uploadedDoc).to.have.property("size");
       expect(uploadedDoc).to.have.property("uploadDate");
+    });
+  });
+
+  describe("POST /api/uploads/order-receipt", () => {
+    it("Debería subir un comprobante correctamente para un pedido", async () => {
+      const buffer = Buffer.from("%PDF-1.4 fake receipt content");
+      const res = await request(app)
+        .post("/api/uploads/order-receipt")
+        .field("orderId", testOrderId.toString())
+        .attach("file", buffer, "comprobante-pedido.pdf");
+
+      expect(res.status).to.equal(200);
+      expect(res.body.status).to.equal("success");
+      expect(res.body.data).to.have.property(
+        "originalName",
+        "comprobante-pedido.pdf",
+      );
+      expect(res.body.data).to.have.property("documentType", "RECEIPT");
+    });
+
+    it("Debería fallar si falta el archivo en order-receipt", async () => {
+      const res = await request(app)
+        .post("/api/uploads/order-receipt")
+        .field("orderId", testOrderId.toString());
+
+      expect(res.status).to.equal(400);
+      expect(res.body.code).to.equal("ERR_FILE_REQUIRED");
+    });
+
+    it("Debería fallar si el pedido no existe", async () => {
+      const buffer = Buffer.from("%PDF-1.4 fake receipt content");
+      const res = await request(app)
+        .post("/api/uploads/order-receipt")
+        .field("orderId", "000000000000000000000000")
+        .attach("file", buffer, "comprobante.pdf");
+
+      expect(res.status).to.equal(404);
+      expect(res.body.code).to.equal("ERR_ORDER_NOT_FOUND");
+      expect(res.body.message).to.include("Pedido no encontrado");
+    });
+
+    it("Debería persistir el comprobante en el pedido", async () => {
+      const buffer = Buffer.from("%PDF-1.4 persistence receipt");
+      await request(app)
+        .post("/api/uploads/order-receipt")
+        .field("orderId", testOrderId.toString())
+        .attach("file", buffer, "persistencia.pdf");
+
+      const res = await request(app).get(`/api/orders/${testOrderId}`);
+
+      expect(res.status).to.equal(200);
+      const order = res.body.data || res.body;
+      expect(order).to.have.property("documents");
+      expect(order.documents).to.be.an("array").that.is.not.empty;
+    });
+  });
+
+  describe("POST /api/uploads/delivery-receipt", () => {
+    it("Debería subir un comprobante correctamente para una entrega", async () => {
+      const buffer = Buffer.from("%PDF-1.4 fake delivery receipt");
+      const res = await request(app)
+        .post("/api/uploads/delivery-receipt")
+        .field("deliveryId", testDeliveryId.toString())
+        .attach("file", buffer, "comprobante-entrega.pdf");
+
+      expect(res.status).to.equal(200);
+      expect(res.body.status).to.equal("success");
+      expect(res.body.data).to.have.property(
+        "originalName",
+        "comprobante-entrega.pdf",
+      );
+      expect(res.body.data).to.have.property("documentType", "RECEIPT");
+    });
+
+    it("Debería fallar si falta el archivo en delivery-receipt", async () => {
+      const res = await request(app)
+        .post("/api/uploads/delivery-receipt")
+        .field("deliveryId", testDeliveryId.toString());
+
+      expect(res.status).to.equal(400);
+      expect(res.body.code).to.equal("ERR_FILE_REQUIRED");
+    });
+
+    it("Debería fallar si la entrega no existe", async () => {
+      const buffer = Buffer.from("%PDF-1.4 fake delivery receipt");
+      const res = await request(app)
+        .post("/api/uploads/delivery-receipt")
+        .field("deliveryId", "000000000000000000000000")
+        .attach("file", buffer, "comprobante.pdf");
+
+      expect(res.status).to.equal(404);
+      expect(res.body.code).to.equal("ERR_DELIVERY_NOT_FOUND");
+      expect(res.body.message).to.include("Entrega no encontrada");
+    });
+
+    it("Debería persistir el comprobante en la entrega", async () => {
+      const buffer = Buffer.from("%PDF-1.4 delivery persistence");
+      await request(app)
+        .post("/api/uploads/delivery-receipt")
+        .field("deliveryId", testDeliveryId.toString())
+        .attach("file", buffer, "persistencia-entrega.pdf");
+
+      const res = await request(app).get(`/api/deliveries/${testDeliveryId}`);
+
+      expect(res.status).to.equal(200);
+      const delivery = res.body.data || res.body;
+      expect(delivery).to.have.property("documents");
+      expect(delivery.documents).to.be.an("array").that.is.not.empty;
     });
   });
 });

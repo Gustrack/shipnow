@@ -1,7 +1,6 @@
 const express = require("express");
+const healthController = require("../controllers/health.controller");
 const router = express.Router();
-const config = require("../config/env.config");
-const mongoose = require("mongoose");
 
 /**
  * @openapi
@@ -12,21 +11,19 @@ const mongoose = require("mongoose");
  *     responses:
  *       200:
  *         description: Estado de la API y base de datos
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status: { type: string, example: success }
+ *                 environment: { type: string, example: development }
+ *                 uptime: { type: number, example: 12.34 }
+ *                 timestamp: { type: string, format: date-time }
+ *                 database: { type: string, example: connected }
  *       503:
  *         description: Base de datos no disponible
  */
-router.get("/", (req, res) => {
-  const dbStatus =
-    mongoose.connection.readyState === 1 ? "connected" : "disconnected";
-  const httpStatus = dbStatus === "connected" ? 200 : 503;
-
-  res.status(httpStatus).json({
-    status: dbStatus === "connected" ? "success" : "error",
-    environment: config.nodeEnv,
-    uptime: process.uptime(),
-    timestamp: new Date().toISOString(),
-    database: dbStatus,
-  });
-});
+router.get("/", healthController.getHealth);
 
 module.exports = router;

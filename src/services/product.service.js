@@ -1,5 +1,7 @@
 const productRepository = require("../repositories/product.repository");
 const { PRODUCT_STATUS } = require("../constants");
+const { ERROR_CODES } = require("../constants/errors.constants");
+const AppError = require("../utils/AppError");
 
 class ProductService {
   async getAll({ includeOutOfStock = false, page = 1, limit = 10 } = {}) {
@@ -9,18 +11,14 @@ class ProductService {
   async getById(id) {
     const product = await productRepository.findById(id);
     if (!product) {
-      const error = new Error("Producto no encontrado");
-      error.statusCode = 404;
-      throw error;
+      throw new AppError(ERROR_CODES.PRODUCT_NOT_FOUND);
     }
     return product;
   }
 
   async create({ name, price, stock }) {
     if (price < 0) {
-      const error = new Error("El precio no puede ser negativo");
-      error.statusCode = 400;
-      throw error;
+      throw new AppError(ERROR_CODES.NEGATIVE_PRICE);
     }
     const status =
       stock === 0 ? PRODUCT_STATUS.OUT_OF_STOCK : PRODUCT_STATUS.AVAILABLE;
@@ -29,15 +27,11 @@ class ProductService {
 
   async update(id, data) {
     if (data.price !== undefined && data.price < 0) {
-      const error = new Error("El precio no puede ser negativo");
-      error.statusCode = 400;
-      throw error;
+      throw new AppError(ERROR_CODES.NEGATIVE_PRICE);
     }
     const updated = await productRepository.updateById(id, data);
     if (!updated) {
-      const error = new Error("Producto no encontrado");
-      error.statusCode = 404;
-      throw error;
+      throw new AppError(ERROR_CODES.PRODUCT_NOT_FOUND);
     }
     return updated;
   }
@@ -45,9 +39,7 @@ class ProductService {
   async delete(id) {
     const deleted = await productRepository.deleteById(id);
     if (!deleted) {
-      const error = new Error("Producto no encontrado");
-      error.statusCode = 404;
-      throw error;
+      throw new AppError(ERROR_CODES.PRODUCT_NOT_FOUND);
     }
     return deleted;
   }
