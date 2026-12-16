@@ -1,9 +1,21 @@
 const path = require("path");
+const fs = require("fs");
 
 if (process.env.NODE_ENV === "test") {
-  require("dotenv").config({
-    path: path.resolve(__dirname, "../../.env.test"),
-  });
+  const testEnvPath = path.resolve(__dirname, "../../.env.test");
+  const examplePath = path.resolve(__dirname, "../../.env.test.example");
+
+  if (fs.existsSync(testEnvPath)) {
+    require("dotenv").config({ path: testEnvPath });
+  } else if (fs.existsSync(examplePath)) {
+    require("dotenv").config({ path: examplePath });
+  } else {
+    // Fallback mínimo si no existe ni .env.test ni .env.test.example
+    process.env.PORT = process.env.PORT || "3001";
+    process.env.MONGODB_URI =
+      process.env.MONGODB_URI || "mongodb://localhost:27017/shipnow_test";
+    process.env.NODE_ENV = "test";
+  }
 } else {
   require("dotenv").config();
 }

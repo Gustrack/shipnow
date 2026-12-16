@@ -276,6 +276,9 @@ Todos los endpoints documentan sus respuestas exitosas y de error usando estos s
 
 **Estado actual: 40 passing.**
 
+**Nota**: `npm test` requiere haber ejecutado `npm install` completo (con devDependencies: `mocha`, `chai`, `supertest`).  
+ El archivo `.env.test` es **opcional**: si no existe, la configuración de test cae automáticamente en `.env.test.example` (o en defaults `PORT=3001`, `MONGODB_URI=mongodb://localhost:27017/shipnow_test`, `NODE_ENV=test`).
+
 ### Cobertura
 
 - **Users**: listado, rol inválido (400), creación (201), email duplicado (409), usuario inexistente (404).
@@ -352,6 +355,7 @@ Configuración centralizada en `src/config/multer.config.js`:
 - Carpetas `uploads/users`, `uploads/receipts` y `logs` creadas con permisos para `node`.
 - `HEALTHCHECK` cada 30 s contra `/api/health`.
 - `.dockerignore` ignora `node_modules`, `.git`, `.env`, `.env.test`, `logs`, `uploads`, `coverage`, `*.log`.
+- **Multi-stage build**: etapa `deps` (instala solo dependencias de producción con `npm ci --omit=dev`) + etapa `runner` (imagen final mínima con código y usuario no-root).
 
 ### Docker Compose (API + MongoDB)
 

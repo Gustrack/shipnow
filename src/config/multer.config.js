@@ -11,7 +11,6 @@ const FOLDERS = {
   receipts: path.join(UPLOAD_ROOT, "receipts"),
 };
 
-// Asegurar carpetas
 Object.values(FOLDERS).forEach((dir) => {
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
@@ -19,6 +18,7 @@ Object.values(FOLDERS).forEach((dir) => {
 });
 
 const ALLOWED_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png"];
+const ALLOWED_EXTENSIONS = [".pdf", ".jpg", ".jpeg", ".png"];
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
 const storage = multer.diskStorage({
@@ -28,13 +28,17 @@ const storage = multer.diskStorage({
   },
   filename: (req, file, cb) => {
     const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    const ext = path.extname(file.originalname);
+    const ext = path.extname(file.originalname).toLowerCase();
     cb(null, `${uniqueSuffix}${ext}`);
   },
 });
 
 const fileFilter = (req, file, cb) => {
-  if (ALLOWED_MIME_TYPES.includes(file.mimetype)) {
+  const ext = path.extname(file.originalname).toLowerCase();
+  const mimeOk = ALLOWED_MIME_TYPES.includes(file.mimetype);
+  const extOk = ALLOWED_EXTENSIONS.includes(ext);
+
+  if (mimeOk && extOk) {
     cb(null, true);
   } else {
     cb(new AppError(ERROR_CODES.INVALID_FILE_TYPE), false);
@@ -47,10 +51,6 @@ const upload = multer({
   limits: { fileSize: MAX_FILE_SIZE, files: 1 },
 });
 
-/**
- * Middleware factory: setea req.uploadFolder antes de Multer.
- * Uso: router.post("/user-document", setUploadFolder("users"), upload.single("file"), ...)
- */
 function setUploadFolder(folder) {
   return (req, res, next) => {
     req.uploadFolder = folder;
@@ -58,10 +58,6 @@ function setUploadFolder(folder) {
   };
 }
 
-/**
- * Middleware que valida que Multer haya subido un archivo.
- * Uso después de upload.single("file").
- */
 function requireFile(req, res, next) {
   if (!req.file) {
     return next(new AppError(ERROR_CODES.FILE_REQUIRED));
@@ -69,17 +65,10 @@ function requireFile(req, res, next) {
   next();
 }
 
-/**
- * Middleware que captura errores de Multer y los convierte en AppError.
- * Uso: router.post(..., upload.single("file"), handleMulterError, ...)
- */
 function handleMulterError(err, req, res, next) {
   if (err instanceof multer.MulterError) {
     if (err.code === "LIMIT_FILE_SIZE") {
       return next(new AppError(ERROR_CODES.FILE_TOO_LARGE));
-    }
-    if (err.code === "LIMIT_UNEXPECTED_FILE") {
-      return next(new AppError(ERROR_CODES.INVALID_FILE_TYPE));
     }
     return next(new AppError(ERROR_CODES.INVALID_FILE_TYPE));
   }
